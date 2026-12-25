@@ -1,0 +1,38 @@
+name: Publish IPA Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download built Naghama.ipa artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 51783310294 \
+            --repo "${{ github.repository }}" \
+            -n Naghama-Unsigned-IPA \
+            -D /tmp/ipa
+          ls -lh /tmp/ipa/Naghama.ipa
+
+      - name: Publish Naghama.ipa to v1.0.0 Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v1.0.0 --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload v1.0.0 /tmp/ipa/Naghama.ipa \
+              --repo "${{ github.repository }}" \
+              --clobber
+          else
+            gh release create v1.0.0 /tmp/ipa/Naghama.ipa \
+              --repo "${{ github.repository }}" \
+              --title "Naghama v1.0.0 (Unsigned IPA)" \
+              --notes "تطبيق نغمة (Naghama) لموسيقى iOS — ملف IPA غير موقّع جاهز للتثبيت من كمبيوتر Windows عبر Sideloadly أو AltStore باستخدام حساب Apple ID." \
+              --latest
+          fi
