@@ -10,17 +10,18 @@ on:
       runner:
         description: "macOS runner label"
         required: false
-        default: "macos-15-intel"
+        default: "macos-26-intel"
         type: choice
         options:
-          - macos-15-intel
           - macos-26-intel
+          - macos-15-intel
           - macos-15
           - macos-latest
 
 jobs:
   build-ipa:
-    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository
@@ -37,9 +38,14 @@ jobs:
       - name: Install XcodeGen
         run: |
           if ! command -v xcodegen >/dev/null 2>&1; then
-            brew install xcodegen
+            curl -fsSL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+            unzip -q -o /tmp/xcodegen.zip -d /tmp/xcodegen-dist
+            chmod +x /tmp/xcodegen-dist/xcodegen/bin/xcodegen
+            echo "/tmp/xcodegen-dist/xcodegen/bin" >> "$GITHUB_PATH"
+            /tmp/xcodegen-dist/xcodegen/bin/xcodegen --version
+          else
+            xcodegen --version
           fi
-          xcodegen --version
 
       - name: Generate Xcode project
         run: xcodegen generate
